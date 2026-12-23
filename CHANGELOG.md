@@ -11,6 +11,7 @@
 
 ### Changed
 - `glob` is now `^15.0.10` (was `^13.0.6`), for #28. The advisories that reach this repo through `@johnhenry/fileable` remain until fileable upgrades.
+- Lockfile only, for #28: `npm audit fix` moves `node-html-parser` (a dependency of the `@johnhenry/fileable` dev dependency) from 9.0.4 to 9.0.23, which clears the `css-what` and `domutils` advisories in the full `npm audit`. No published dependency changes. The `glob`/`minimatch` advisories under fileable 0.2.1 remain until fileable publishes a release with its upgrade.
 - Tests now run against `@johnhenry/fileable` 0.2 and `@johnhenry/packfile` 0.2 (dev dependencies only; the peer range is unchanged). The browser-bundle check no longer rejects fileable's `dist/src/api.js`, which fileable 0.2's `./browser` entry imports on purpose; it still rejects `glob` and any `node:` import.
 
 Tests: `test/audit-fixes.test.ts`.
