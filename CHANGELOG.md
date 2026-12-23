@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **`<Group from={<>...</>}>` no longer crashes** when the Fragment is written under servable's own `jsxImportSource`. It failed with `` `from` glob expansion failed for "[object Object]" ``; it now mounts the fileable `<Dir>`/`<File>`s inside, and a Fragment holding anything else is a clear `ServableError`.
+- **`trailers` are no longer silently dropped** on `handler` and `src` routes, or on any route that also gets `headers`.
+  - As documented for static routes, a `handler` route with `trailers` whose response has no body now throws (it used to be ignored), except for `HEAD` requests and 101/204/205/304 responses.
+  - A `src` route with `trailers` is sent chunked, without `Content-Length`.
+- **`compile(tree, { cwd })` now applies to a relative local-file `src`**, not only to `handler` and `from`. If you passed `cwd` but wrote `src` paths relative to the process's directory, they now resolve against `cwd`.
+
+### Changed
+- `glob` is now `^15.0.10` (was `^13.0.6`), for #28. The advisories that reach this repo through `@johnhenry/fileable` remain until fileable upgrades.
+- Tests now run against `@johnhenry/fileable` 0.2 and `@johnhenry/packfile` 0.2 (dev dependencies only; the peer range is unchanged). The browser-bundle check no longer rejects fileable's `dist/src/api.js`, which fileable 0.2's `./browser` entry imports on purpose; it still rejects `glob` and any `node:` import.
+
+Tests: `test/audit-fixes.test.ts`.
+
 ## 0.4.0 (2026-11-12)
 
 ### Added

@@ -123,7 +123,8 @@ natively) or through an adapter (Node needs one -- see below).
   `handler`/`src`/children may be set -- mixing throws.
   - **`handler`** -- a function `(req, ctx) => Response | Promise<Response>`,
     or an import path string whose module's default export is the handler.
-  - **`src`** -- a binary/static asset: a local file path, an `http(s)://`
+  - **`src`** -- a binary/static asset: a local file path (a relative one
+    resolves against `compile()`'s `cwd` option, default `process.cwd()`), an `http(s)://`
     URL, an `ipfs://<cid>/<path>` URI (EXAMPLE -- fetched via a
     configurable gateway, `compile()`'s `ipfsGateway` option, default
     `"https://ipfs.io/ipfs/"`; the same scheme `@johnhenry/fileable`'s own
@@ -221,7 +222,7 @@ and it's exactly why `Host` (hostname-axis scoping, alongside `Group`'s
 existing pathname-axis scoping) is real and `<Validate>` isn't.
 
 `Host` is also the best real worked example in this package's own
-history (see CHANGELOG's "Unreleased" entry) -- it follows the same
+history (see CHANGELOG's 0.0.0 entry) -- it follows the same
 four-touchpoint shape `@johnhenry/fileable`'s own README section "Adding
 a new tag" documents for its domain:
 
@@ -278,9 +279,9 @@ one, and only add sugar for genuine gaps.
   already work, zero wrapper). `headers`/`trailers` accept the standard
   `HeadersInit` union (`Headers | Record<string,string> | [string,string][]`),
   not a servable-specific shape.
-- **`URLPattern`** -- not a global in Node 18/20/22, so `urlpattern-polyfill`
-  ships as a real dependency; a native global is preferred when present
-  (Deno/Bun/Workers/newer Node don't need it).
+- **`URLPattern`** -- the native global is preferred when present (Node >= 26,
+  this package's floor, has one); `urlpattern-polyfill` ships as a real
+  dependency for runtimes and browsers without it.
 - **`WebSocket`** -- fits the existing "handler returns a `Response`" model:
   every modern runtime models an upgrade as still returning a `Response`
   (status 101, socket attached), just with different upgrade mechanics.
@@ -307,10 +308,15 @@ override on top.
 
 **Trailers aren't part of the Fetch `Response` model at all** -- they're
 an HTTP/1.1 chunked-transfer-specific concept the Fetch spec doesn't
-represent. `trailers` (a function receiving the streamed body, resolving
-to a `HeadersInit`) is validated at dispatch time (throws if set on a
-non-streaming response) and transmitted by whichever **adapter** actually
+represent. `trailers` (a `HeadersInit`, or a function receiving the streamed
+body and resolving to one) is checked at dispatch time (it throws if the
+response has no body) and transmitted by whichever **adapter** actually
 supports it -- today, only the Node adapter, via `res.addTrailers()`.
+A `Route`'s `trailers` are skipped, without an error, on a `HEAD` request,
+a 101/204/205/304 response, and `src`'s 416. Trailers need a chunked
+response: on a `src` route servable removes `Content-Length` so they can be
+sent, while a `handler` that sets `Content-Length` itself won't get them
+through. A `Use` that replaces the response with a new one drops them.
 
 ## Streaming
 

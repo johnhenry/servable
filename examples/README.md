@@ -29,16 +29,18 @@ node dist/examples/01-hello-world/server.js
 curl http://localhost:3000/hello
 ```
 
-Each example listens on its own fixed port (3000-3007, in file order) so
+Examples 01-08 each listen on their own fixed port (3000-3007, in file order) so
 several can run side by side; see each file's header comment for its exact
 port and `curl` calls.
 
 ## Runtime requirements (honest edition)
 
-All eight run under plain Node >= 26 via the Node adapter
+Examples 01-08 run under plain Node >= 26 via the Node adapter
 (`adapters/node`, which delegates to `@johnhenry/leserve`'s `serve()`).
 `compiled.fetch` itself is a plain `(Request) => Promise<Response>` and
 would run identically under Deno/Bun/Cloudflare Workers adapters -- these
 examples specifically exercise the Node path because that's the one
 requiring a real bridge (`IncomingMessage`/`ServerResponse` ->
-`Request`/`Response`), the part most likely to regress.
+`Request`/`Response`), the part most likely to regress. 09 isn't a
+standalone server: it's a module you run with the `servable serve` CLI (also
+Node >= 26).

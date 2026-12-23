@@ -52,14 +52,18 @@ export interface ResolvedAsset {
 }
 
 export interface ServeFileHooks {
-  /** Reads a plain string `src` that isn't a Blob/File, `http(s)://`, or `ipfs://` -- i.e. a local filesystem path. */
-  readLocalFile(source: string): Promise<ResolvedAsset>;
+  /**
+   * Reads a plain string `src` that isn't a Blob/File, `http(s)://`, or `ipfs://` -- i.e. a local filesystem path.
+   * A relative path is resolved against `cwd` when given.
+   */
+  readLocalFile(source: string, cwd?: string): Promise<ResolvedAsset>;
 }
 
 async function resolveAsset(
   source: SrcValue,
   hooks: ServeFileHooks,
   ipfsGateway: string = DEFAULT_IPFS_GATEWAY,
+  cwd?: string,
 ): Promise<ResolvedAsset> {
   if (typeof source !== "string") {
     // An in-memory Blob (or File, which extends Blob) -- no filesystem
@@ -102,7 +106,7 @@ async function resolveAsset(
       filename,
     };
   }
-  return hooks.readLocalFile(source);
+  return hooks.readLocalFile(source, cwd);
 }
 
 function contentDisposition(download: boolean | string | undefined, filename: string): string | undefined {
@@ -153,14 +157,19 @@ export interface ServeFileFns {
     req: Request,
     ctx: RouteContext,
     src: SrcValue | ((req: Request, ctx: RouteContext) => SrcValue | Promise<SrcValue>),
-    options: ServeFileOptions,
+    /** `cwd` is `CompileOptions.cwd`. */
+    options: ServeFileOptions & { cwd?: string },
   ): Promise<globalThis.Response>;
 }
 
 /** Builds `{ serveFile, serveSrcProp }` against the given local-filesystem hook -- see serve-file.ts (Node) and serve-file.browser.ts for the two implementations. */
 export function createServeFile(hooks: ServeFileHooks): ServeFileFns {
-  async function serveFile(req: Request, source: SrcValue, options: ServeFileOptions = {}): Promise<globalThis.Response> {
-    const asset = await resolveAsset(source, hooks, options.ipfsGateway);
+  async function serveFile(
+    req: Request,
+    source: SrcValue,
+    options: ServeFileOptions & { cwd?: string } = {},
+  ): Promise<globalThis.Response> {
+    const asset = await resolveAsset(source, hooks, options.ipfsGateway, options.cwd);
     const totalSize = asset.blob.size;
 
     const headers = new Headers();
@@ -202,7 +211,7 @@ export function createServeFile(hooks: ServeFileHooks): ServeFileFns {
     req: Request,
     ctx: RouteContext,
     src: SrcValue | ((req: Request, ctx: RouteContext) => SrcValue | Promise<SrcValue>),
-    options: ServeFileOptions,
+    options: ServeFileOptions & { cwd?: string },
   ): Promise<globalThis.Response> {
     const resolved = typeof src === "function" ? await src(req, ctx) : src;
     return serveFile(req, resolved, options);

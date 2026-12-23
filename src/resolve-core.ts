@@ -26,8 +26,8 @@
  * `node:url`/`glob` stubs) -- same walking logic either way, only the two
  * genuinely-filesystem-dependent operations are swapped via these hooks.
  */
-import { isDescriptor, isFileableDescriptor, isLinkRef, isThenable, ServableError } from "./types.js";
-import type { CompileOptions, Descriptor, DescriptorChild } from "./types.js";
+import { FRAGMENT, isDescriptor, isFileableDescriptor, isLinkRef, isThenable, ServableError } from "./types.js";
+import type { CompileOptions, Descriptor, DescriptorChild, FileableTreeLike } from "./types.js";
 import { mountFileableTree } from "./mount-fileable.js";
 
 export interface ResolveHooks {
@@ -67,6 +67,30 @@ export interface ResolveHooks {
  */
 export type ResolvedRoots = Descriptor[] & { warnings: string[] };
 
+/**
+ * `<>...</>` under servable's own `jsxImportSource` is a *servable* Fragment,
+ * even when everything inside it is fileable's `<Dir>`/`<File>`. Used as
+ * `<Group from>`, it's re-made as the fileable Fragment those children would
+ * have had under fileable's pragma, so it mounts like any other fileable tree.
+ */
+function toFileableFragment(fragment: Descriptor, path: string): FileableTreeLike {
+  const children: DescriptorChild[] = [];
+  const collect = (child: DescriptorChild): void => {
+    if (child === null || child === undefined || typeof child === "boolean") return;
+    if (Array.isArray(child)) child.forEach(collect);
+    else if (isFileableDescriptor(child)) children.push(child);
+    else if (isDescriptor(child) && child.tag === FRAGMENT) child.children.forEach(collect);
+    else throw new ServableError("a Fragment used as `from` can only contain fileable descriptors", path);
+  };
+  fragment.children.forEach(collect);
+  return {
+    tag: Symbol.for("fileable.fragment"),
+    props: {},
+    children,
+    [Symbol.for("fileable.descriptor")]: true,
+  } as FileableTreeLike;
+}
+
 export function createResolve(hooks: ResolveHooks): (roots: Descriptor[], options?: CompileOptions) => Promise<ResolvedRoots> {
   return async function resolve(roots: Descriptor[], options: CompileOptions = {}): Promise<ResolvedRoots> {
     const baseDir = options.cwd ?? hooks.defaultBaseDir();
@@ -75,7 +99,8 @@ export function createResolve(hooks: ResolveHooks): (roots: Descriptor[], option
 
     async function resolveNode(node: Descriptor, path: string): Promise<void> {
       if (node.tag === "group" && node.props.from !== undefined) {
-        const fromValue = node.props.from;
+        let fromValue = node.props.from;
+        if (isDescriptor(fromValue) && fromValue.tag === FRAGMENT) fromValue = toFileableFragment(fromValue, path);
         if (isFileableDescriptor(fromValue)) {
           const mounted = await mountFileableTree(fromValue, path);
           warnings.push(...mounted.warnings);
