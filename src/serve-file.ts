@@ -8,7 +8,7 @@
  * explicitly resolve the `"browser"` condition -- see #5.
  */
 import { readFile, stat } from "node:fs/promises";
-import { basename } from "node:path";
+import { basename, resolve } from "node:path";
 import { ServableError } from "./types.js";
 import { inferContentType } from "./mime-types.js";
 import { createServeFile, type ResolvedAsset } from "./serve-file-core.js";
@@ -16,15 +16,16 @@ import { createServeFile, type ResolvedAsset } from "./serve-file-core.js";
 export { inferContentType } from "./mime-types.js";
 export type { ServeFileOptions } from "./serve-file-core.js";
 
-async function readLocalFile(source: string): Promise<ResolvedAsset> {
+async function readLocalFile(source: string, cwd?: string): Promise<ResolvedAsset> {
+  const file = cwd === undefined ? source : resolve(cwd, source);
   let buffer: Buffer;
   let stats: Awaited<ReturnType<typeof stat>>;
   try {
-    [buffer, stats] = await Promise.all([readFile(source), stat(source)]);
+    [buffer, stats] = await Promise.all([readFile(file), stat(file)]);
   } catch (cause) {
-    throw new ServableError(`failed to read src file "${source}"`, source, cause);
+    throw new ServableError(`failed to read src file "${file}"`, file, cause);
   }
-  const filename = basename(source);
+  const filename = basename(file);
   return {
     blob: new Blob([new Uint8Array(buffer)], { type: inferContentType(filename) }),
     contentType: inferContentType(filename),

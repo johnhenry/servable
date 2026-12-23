@@ -119,6 +119,8 @@ function attachTrailers(response: globalThis.Response, trailersInput: unknown, r
     const value = typeof trailersInput === "function" ? await (trailersInput as (body: unknown) => unknown)(response.body) : trailersInput;
     return mergeHeaders(value as never);
   })();
+  // Only the Node adapter awaits this; elsewhere a rejection must not go unhandled.
+  resolved.catch(() => {});
   pendingTrailers.set(response, resolved);
 }
 
@@ -144,7 +146,11 @@ async function applyRouteHeaders(
   if (route.headersLayers.length === 0) return response;
   const resolvedLayers = await Promise.all(route.headersLayers.map((layer) => resolveHeadersInputOrFn(layer, req)));
   const merged = mergeHeaders(response.headers, ...resolvedLayers);
-  return new globalThis.Response(response.body, { status: response.status, statusText: response.statusText, headers: merged });
+  const result = new globalThis.Response(response.body, { status: response.status, statusText: response.statusText, headers: merged });
+  // A new Response is a new key: keep any trailers a <Response> child recorded.
+  const trailers = pendingTrailers.get(response);
+  if (trailers) pendingTrailers.set(result, trailers);
+  return result;
 }
 
 async function runChain(chain: WrapperFrame[], req: Request, ctx: RouteContext, core: () => Promise<globalThis.Response>): Promise<globalThis.Response> {
@@ -167,7 +173,7 @@ async function runChain(chain: WrapperFrame[], req: Request, ctx: RouteContext, 
   return dispatch(0);
 }
 
-async function executeRoute(route: CompiledRoute, req: Request, ctx: RouteContext, ipfsGateway: string | undefined): Promise<globalThis.Response> {
+async function executeRoute(route: CompiledRoute, req: Request, ctx: RouteContext, options: CompileOptions): Promise<globalThis.Response> {
   return runChain(route.chain, req, ctx, async () => {
     const node = route.descriptor;
     const hasResponseChild = node.children.length === 1 && isDescriptor(node.children[0]) && node.children[0].tag === "response";
@@ -184,13 +190,24 @@ async function executeRoute(route: CompiledRoute, req: Request, ctx: RouteContex
     } else if (node.props.src !== undefined) {
       response = await serveSrcProp(req, ctx, node.props.src as never, {
         download: node.props.download as boolean | string | undefined,
-        ipfsGateway,
+        ipfsGateway: options.ipfsGateway,
+        cwd: options.cwd,
       });
     } else {
       response = await resolveStaticChildren(node.children, req);
-      if (node.props.trailers !== undefined) attachTrailers(response, node.props.trailers, req);
     }
-    return applyRouteHeaders(response, route, req);
+    const result = await applyRouteHeaders(response, route, req);
+    // Attached last, to the Response that is actually returned. Some responses
+    // have no body to trail: HEAD, 101/204/205/304, and `src`'s own 416.
+    const bodiless =
+      result.body === null &&
+      (req.method === "HEAD" || node.props.src !== undefined || [101, 204, 205, 304].includes(result.status));
+    if (node.props.trailers !== undefined && !bodiless && !isWebSocketUpgradeResponse(result)) {
+      // Trailers need chunked framing, and `src` sets Content-Length.
+      if (node.props.src !== undefined) result.headers.delete("content-length");
+      attachTrailers(result, node.props.trailers, req);
+    }
+    return result;
   });
 }
 
@@ -258,7 +275,7 @@ export async function compile(
       const match = route.pattern.exec(req.url);
       if (!match) continue;
       const params = (match as unknown as { pathname: { groups: Record<string, string | undefined> } }).pathname.groups;
-      return executeRoute(route, req, { params }, options.ipfsGateway);
+      return executeRoute(route, req, { params }, options);
     }
 
     for (const redirect of laidOut.redirects) {

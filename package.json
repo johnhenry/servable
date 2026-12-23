@@ -98,7 +98,7 @@
   "author": "John Henry",
   "dependencies": {
     "@johnhenry/leserve": "^0.1.0",
-    "glob": "^13.0.6",
+    "glob": "^15.0.10",
     "marked": "^18.0.13",
     "urlpattern-polyfill": "^10.0.0"
   },
@@ -111,10 +111,10 @@
     }
   },
   "devDependencies": {
-    "@johnhenry/fileable": "^0.0.3",
+    "@johnhenry/fileable": "^0.2.1",
     "@types/node": "^26.6.1",
     "typescript": "^7.0.2",
-    "@johnhenry/packfile": "^0.0.0",
+    "@johnhenry/packfile": "^0.2.2",
     "esbuild": "^0.27.2"
   }
 }

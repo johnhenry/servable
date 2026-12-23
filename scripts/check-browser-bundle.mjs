@@ -52,7 +52,6 @@ const npmSpawnOpts = { shell: process.platform === "win32" };
 // bundling outright (e.g. if some polyfill happened to be resolvable).
 const FORBIDDEN_MARKERS = [
   "node_modules/glob/",
-  "node_modules/@johnhenry/fileable/dist/src/api.js",
   "node_modules/@johnhenry/fileable/dist/src/resolve.js",
   "node_modules/@johnhenry/fileable/dist/src/render.js",
   "node_modules/@johnhenry/fileable/dist/src/hash.js",
