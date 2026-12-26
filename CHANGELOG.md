@@ -17,6 +17,9 @@
 
 Tests: `test/audit-fixes.test.ts`.
 
+### Docs
+- README: the `npx` examples name the package, `npx @johnhenry/servable`. The short name works only where servable is installed.
+
 ## 0.4.0 (2026-11-12)
 
 ### Added
