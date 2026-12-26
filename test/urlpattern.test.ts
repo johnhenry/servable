@@ -1,8 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { URLPattern as URLPatternPolyfill } from "urlpattern-polyfill";
 import { compile } from "../src/compile.js";
 import { Route, Router } from "../src/components.js";
-import { compilePath, URLPatternImpl } from "../src/urlpattern.js";
+import { compilePath, URLPatternImpl, type URLPatternInstance } from "../src/urlpattern.js";
 
 test("compilePath compiles a string path into a URLPattern", () => {
   const pattern = compilePath("/users/:id");
@@ -46,4 +48,19 @@ test("a raw URLPattern instance as `path` is used as-is (advanced full-URL match
   assert.equal(await matching.text(), "matched");
   const notMatching = await compiled.fetch(new Request("http://other.example.com/x"));
   assert.equal(notMatching.status, 404);
+});
+
+test("a polyfill or native URLPattern fits the type of `path` (#32)", () => {
+  const polyfilled: URLPatternInstance = new URLPatternPolyfill({ pathname: "/a" });
+  const native: URLPatternInstance = new URLPattern({ pathname: "/a" });
+  for (const pattern of [polyfilled, native]) assert.ok(compilePath(pattern).test("http://x/a"));
+});
+
+test("the emitted declarations do not import urlpattern-polyfill, whose global URLPattern clashes with @types/node's (#32)", () => {
+  const dir = new URL("../src/", import.meta.url);
+  const files = readdirSync(dir).filter((f) => f.endsWith(".d.ts"));
+  assert.ok(files.includes("urlpattern.d.ts"));
+  for (const f of files) {
+    assert.doesNotMatch(readFileSync(new URL(f, dir), "utf8"), /(from|import\(|types=)\s*["']urlpattern-polyfill["']/, f);
+  }
 });
