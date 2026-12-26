@@ -8,6 +8,7 @@
   - As documented for static routes, a `handler` route with `trailers` whose response has no body now throws (it used to be ignored), except for `HEAD` requests and 101/204/205/304 responses.
   - A `src` route with `trailers` is sent chunked, without `Content-Length`.
 - **`compile(tree, { cwd })` now applies to a relative local-file `src`**, not only to `handler` and `from`. If you passed `cwd` but wrote `src` paths relative to the process's directory, they now resolve against `cwd`.
+- **No more `Duplicate identifier 'URLPattern'` errors with `@types/node` 26** when `skipLibCheck` is off (#32). servable's declarations imported `urlpattern-polyfill`, whose types declare a global `URLPattern`, and so does `@types/node` now. servable has its own types for it instead. `path` still accepts a `URLPattern` from the browser, Node or the polyfill.
 
 ### Changed
 - `glob` is now `^15.0.10` (was `^13.0.6`), for #28. The advisories that reach this repo through `@johnhenry/fileable` remain until fileable upgrades.
