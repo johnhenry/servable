@@ -28,7 +28,7 @@ import type {
   Middleware,
   TrailersInputOrFn,
 } from "./types.js";
-import { compilePath, URLPatternImpl } from "./urlpattern.js";
+import { compilePath, URLPatternImpl, type URLPatternInstance } from "./urlpattern.js";
 import { linkRegistry } from "./link-registry.js";
 
 /**
@@ -59,7 +59,7 @@ export type WrapperFrame = { kind: "use"; middleware: Middleware } | { kind: "er
 
 export interface CompiledRoute {
   method: string;
-  pattern: InstanceType<typeof URLPatternImpl>;
+  pattern: URLPatternInstance;
   descriptor: Descriptor;
   chain: WrapperFrame[];
   headersLayers: HeadersInputOrFn[];
@@ -71,7 +71,7 @@ export interface CompiledRoute {
 }
 
 export interface CompiledRedirect {
-  pattern: InstanceType<typeof URLPatternImpl>;
+  pattern: URLPatternInstance;
   to: string;
   status: number;
   chain: WrapperFrame[];
@@ -86,7 +86,7 @@ export interface CompiledScope {
   /** The <Host>'s own name/pattern this scope is nested under, if any -- undefined means "no Host ancestor", not "matches every Host" (see compile.ts's nearestScope, which still lets a host-agnostic scope match any hostname when no more specific one does). */
   hostname?: string;
   /** Precompiled once here (not per-request in compile.ts) -- a hostname-only URLPattern, present iff `hostname` is. */
-  hostnamePattern?: InstanceType<typeof URLPatternImpl>;
+  hostnamePattern?: URLPatternInstance;
   chain: WrapperFrame[];
   notFoundHandler?: Descriptor["props"]["handler"];
   notFoundStatic?: DescriptorChild[];
@@ -115,7 +115,7 @@ export function layout(roots: Descriptor[]): LayoutResult {
   const dedup = new Map<string, string>();
   const linkTargets = new Map<Descriptor, string>();
 
-  function dedupKey(method: string, finalPath: string | InstanceType<typeof URLPatternImpl>, hostname: string | undefined): string {
+  function dedupKey(method: string, finalPath: string | URLPatternInstance, hostname: string | undefined): string {
     // hostname included even for the string-path case -- finalPath is the
     // raw joined path BEFORE compilePath() bakes hostname into the actual
     // pattern, so two <Host>s reusing the same pathname must not collide
@@ -235,7 +235,7 @@ export function layout(roots: Descriptor[]): LayoutResult {
   }
 
   function compileRoute(node: Descriptor, ctx: WalkCtx, path: string): void {
-    const rawPath = node.props.path as string | InstanceType<typeof URLPatternImpl> | undefined;
+    const rawPath = node.props.path as string | URLPatternInstance | undefined;
     if (rawPath === undefined) {
       throw new ServableError("<Route> requires a `path` prop", path);
     }
