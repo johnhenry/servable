@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 (2026-12-26)
 
 ### Fixed
 - **`<Group from={<>...</>}>` no longer crashes** when the Fragment is written under servable's own `jsxImportSource`. It failed with `` `from` glob expansion failed for "[object Object]" ``; it now mounts the fileable `<Dir>`/`<File>`s inside, and a Fragment holding anything else is a clear `ServableError`.
@@ -16,6 +16,11 @@
 - Tests now run against `@johnhenry/fileable` 0.2 and `@johnhenry/packfile` 0.2 (dev dependencies only; the peer range is unchanged). The browser-bundle check no longer rejects fileable's `dist/src/api.js`, which fileable 0.2's `./browser` entry imports on purpose; it still rejects `glob` and any `node:` import.
 
 Tests: `test/audit-fixes.test.ts`.
+
+### Upgrading
+- `^0.4.x` doesn't reach `0.5.0`; change the range.
+- A `handler` route with `trailers` must return a body (except for `HEAD` and 101/204/205/304), or the request fails.
+- `compile(tree, { cwd })`: check relative `src` paths. They are now read from `cwd`, not from the directory of the process.
 
 ## 0.4.0 (2026-11-12)
 
