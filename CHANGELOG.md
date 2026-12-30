@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 (2026-12-30)
 
 ### Fixed
 - **`<Group from={<>...</>}>` no longer crashes** when the Fragment is written under servable's own `jsxImportSource`. It failed with `` `from` glob expansion failed for "[object Object]" ``; it now mounts the fileable `<Dir>`/`<File>`s inside, and a Fragment holding anything else is a clear `ServableError`.
@@ -17,8 +17,10 @@
 
 Tests: `test/audit-fixes.test.ts`.
 
-### Docs
-- README: the `npx` examples name the package, `npx @johnhenry/servable`. The short name works only where servable is installed.
+### Upgrading
+- `^0.4.x` doesn't reach `0.5.0`; change the range.
+- A `handler` route with `trailers` must return a body (except for `HEAD` and 101/204/205/304), or the request fails.
+- `compile(tree, { cwd })`: check relative `src` paths. They are now read from `cwd`, not from the directory of the process.
 
 ## 0.4.0 (2026-11-12)
 
