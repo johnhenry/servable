@@ -1,9 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.5.1 (2026-12-30)
 
 ### Fixed
 - **`servable serve` and `servable routes` start under Bun** (johnhenry/hostable#37). They ended at once with `Export named 'registerHooks' not found in module 'node:module'`, and so did hostable's, which run the same code. `--watch` can't work without that function, so under Bun it now ends with `E_USAGE` and says why. Nothing changes under Node.
+- README: the `npx` examples name the package, `npx @johnhenry/servable`. `npx servable` finds this package only in a project that has it installed; elsewhere npm looks for a package called `servable`.
+
+### Changed
+- Lockfile only, for #28: `@johnhenry/fileable` (a dev dependency here) is now 0.2.2, which clears the last `npm audit` findings. No published dependency changes.
 
 ## 0.5.0 (2026-12-30)
 

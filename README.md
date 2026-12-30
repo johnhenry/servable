@@ -704,8 +704,8 @@ node --permission --allow-fs-read="$PWD" --allow-net \
   node_modules/@johnhenry/servable/dist/src/cli.js serve dist/app.js --port 0 --json
 ```
 
-Run the project's own servable (`npx servable` or the path above), not a
-global install: the CLI and the app must share one copy of servable for
+Run the project's own servable (`npx @johnhenry/servable` or the path above),
+not a global install: the CLI and the app must share one copy of servable for
 trailers to reach the wire.
 
 ### Listing routes
