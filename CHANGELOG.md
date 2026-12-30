@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.0 (2026-12-26)
+## 0.5.0 (2026-12-30)
 
 ### Fixed
 - **`<Group from={<>...</>}>` no longer crashes** when the Fragment is written under servable's own `jsxImportSource`. It failed with `` `from` glob expansion failed for "[object Object]" ``; it now mounts the fileable `<Dir>`/`<File>`s inside, and a Fragment holding anything else is a clear `ServableError`.
