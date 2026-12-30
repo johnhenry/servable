@@ -30,7 +30,7 @@
  * to servable's own behaviour.
  */
 import { parseArgs } from "node:util";
-import { registerHooks } from "node:module";
+import * as nodeModule from "node:module";
 import { statSync, watch, type FSWatcher } from "node:fs";
 import { dirname, relative, resolve as resolvePath, sep } from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
@@ -120,7 +120,7 @@ Options:
   --port <n>            Port to listen on; 0 picks a free one (default: $PORT or ${DEFAULT_PORT})
   --host <host>         Interface to bind (default: ${DEFAULT_HOST})
   --json                NDJSON events on stdout (ready, request, reloading, error, ...)
-  --watch               Re-import the module when files change; serve a 500 while it's broken
+  --watch               Re-import the module when files change; serve a 500 while it's broken (not under Bun)
   --watch-path <path>   Directory to watch (repeatable; default: the module's directory)
   --public-url <url>    Origin the app is reached at (e.g. http://app.localhost); sets request.url's origin
   --trust-proxy         Honor Forwarded / X-Forwarded-Host / -Proto / -Port for request.url
@@ -500,9 +500,19 @@ let hooksInstalled = false;
  * module with a new generation re-evaluates the project's own files too,
  * not only the entry. Dependencies in node_modules stay shared (so e.g.
  * servable's own trailer WeakMap is the one the adapter reads).
+ *
+ * Throws `E_USAGE` in a runtime without `module.registerHooks()` (Bun):
+ * there a re-import returns the old modules, so a reload would report
+ * success and go on serving the old version.
  */
 export function installReloadHooks(roots: string[], reloadParam = GENERATION_PARAM): void {
   if (hooksInstalled) return;
+  // Looked up here, not imported by name: Bun's node:module has no
+  // registerHooks, and a missing named import ends the process at start.
+  const { registerHooks } = nodeModule as Partial<typeof nodeModule>;
+  if (!registerHooks) {
+    throw new CliError("E_USAGE", "--watch needs module.registerHooks(), which this runtime doesn't have (Bun): run it with Node, or leave out --watch");
+  }
   hooksInstalled = true;
   const rootPrefixes = roots.map((r) => (r.endsWith(sep) ? r : r + sep));
   const inScope = (url: string): boolean => {

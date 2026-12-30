@@ -586,7 +586,10 @@ at fileable's Node entry point.
 
 `servable serve <module>` runs an app without a hand-written server
 script. It's the interface a supervisor (Sitefile Desktop, a process
-manager, a test harness) drives servable through. Node only.
+manager, a test harness) drives servable through. It's made for Node. CI
+also checks that it starts, answers and stops under Bun and Deno; `--watch`
+doesn't work under Bun, which has no `module.registerHooks()`, and ends with
+`E_USAGE` there.
 
 The module default-exports the compiled app and doesn't call `serve()`
 itself:
@@ -611,7 +614,7 @@ or `tsc --watch` next to `--watch`). See
 | `--port <n>` | Port to listen on. `0` lets the OS pick a free one; the `ready` event reports it. Default `$PORT`, else 3000. |
 | `--host <host>` | Interface to bind. Default `127.0.0.1`. |
 | `--json` | NDJSON events on stdout (below). Without it, output is for people. |
-| `--watch` | Re-import the module when a file changes (see "Watch" below). |
+| `--watch` | Re-import the module when a file changes (see "Watch" below). Not under Bun. |
 | `--watch-path <dir>` | What to watch; repeatable. Default: the module's directory. |
 | `--public-url <origin>` | The origin clients use, e.g. `http://app.localhost`. Becomes `request.url`'s origin and `Host`. |
 | `--trust-proxy` | Take `request.url`'s origin from `Forwarded`, else `X-Forwarded-Host`/`-Proto`/`-Port`. |
@@ -817,7 +820,8 @@ It's Node only, and the main entry never imports it.
 - No hot module replacement. `servable serve --watch` re-imports the app
   on change; it doesn't push updates to browsers, keep module state across
   reloads, or tear down what the old version started (see "Lifecycle").
-- The CLI is Node only. Deno, Bun and Workers use their adapters.
+- The CLI is made for Node; under Bun and Deno only the basics are checked
+  (see "Command line"). In your own server script, use their adapters.
 - No process supervision: the CLI doesn't restart itself after a crash or
   daemonize. That's the supervisor's job; the exit codes are for it.
 - No plugin/middleware-registry system beyond what JSX composition already

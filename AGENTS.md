@@ -17,6 +17,9 @@ four-stage pipeline (`src/build.ts` -> `resolve.ts` -> `layout.ts` ->
    not just src).
 2. `npm test` — `pretest` reruns the build first, then
    `node --test scripts/run-tests.mjs`. No suite here is allowed to SKIP.
+   For a change to the CLI, also run `bun scripts/check-cli-runtime.mjs` and
+   `deno run -A scripts/check-cli-runtime.mjs` (CI does): the suite runs
+   under Node only.
 3. `npm pack --dry-run` — read the file list, not just the exit code.
 4. A genuinely fresh clone:
    `git clone . /tmp/servable-verifyN && cd $_ && npm ci && npm run build && npm test`.

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **`servable serve` and `servable routes` start under Bun** (johnhenry/hostable#37). They ended at once with `Export named 'registerHooks' not found in module 'node:module'`, and so did hostable's, which run the same code. `--watch` can't work without that function, so under Bun it now ends with `E_USAGE` and says why. Nothing changes under Node.
+
 ## 0.5.0 (2026-12-30)
 
 ### Fixed

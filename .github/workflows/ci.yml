@@ -13,5 +13,23 @@ jobs:
       os: '["ubuntu-latest", "windows-latest"]'
       gate-commands: npm test
 
+  # The suite runs under Node only; this checks that the CLI starts under Bun and Deno.
+  other-runtimes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+          cache: npm
+      - uses: oven-sh/setup-bun@v2
+      - uses: denoland/setup-deno@v2
+      - run: npm ci
+      - run: npm run build
+      - run: bun scripts/check-cli-runtime.mjs
+      - run: deno run -A scripts/check-cli-runtime.mjs
+
   workflow-lint:
     uses: johnhenry/workflows/.github/workflows/workflow-lint.yml@v1
