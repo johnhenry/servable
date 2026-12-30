@@ -360,6 +360,26 @@ test("--watch: reloading/ready events, a 500 with the error while broken, recove
   }
 });
 
+test("without module.registerHooks() (Bun): serve works, and --watch is a clear E_USAGE", async () => {
+  const dir = fixtureDir();
+  const mod = join(dir, "app.js");
+  writeFileSync(mod, appSource(`Route({ path: "/", children: ["hi"] })`));
+  const noHooks = ["--import", `data:text/javascript,${encodeURIComponent(`import m from "node:module"; delete m.registerHooks; m.syncBuiltinESMExports();`)}`];
+
+  const ok = run(["serve", mod, "--port", "0", "--json"], noHooks);
+  const ready = await ok.waitFor((e) => e.event === "ready");
+  assert.equal(await (await fetch(String(ready.url))).text(), "hi");
+  await stop(ok);
+
+  const watching = run(["serve", mod, "--port", "0", "--json", "--watch"], noHooks);
+  assert.equal(await watching.exit, 2);
+  const error = watching.events.find((e) => e.event === "error");
+  assert.equal(error?.code, "E_USAGE");
+  assert.equal(error?.fatal, true);
+  assert.match(String(error?.message), /--watch needs module\.registerHooks\(\)/);
+  assert.ok(!watching.events.some((e) => e.event === "ready"));
+});
+
 test("--watch starts even when the module is broken at launch", async () => {
   const dir = fixtureDir();
   const mod = join(dir, "app.mjs");
