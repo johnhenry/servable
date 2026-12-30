@@ -598,7 +598,7 @@ export default await compile(<Router><Route path="/hello">Hello</Route></Router>
 ```
 
 ```sh
-npx servable serve dist/app.js --port 0 --json --watch
+npx @johnhenry/servable serve dist/app.js --port 0 --json --watch
 ```
 
 Point it at JavaScript. Node 26 strips types from `.ts`/`.mts` files, but
@@ -714,7 +714,7 @@ are the same `error` events and exit codes as `serve`'s (exit 0
 otherwise).
 
 ```sh
-$ npx servable routes dist/app.js
+$ npx @johnhenry/servable routes dist/app.js
 (any host)
   GET      /
   GET,DELETE /api/users/:id
